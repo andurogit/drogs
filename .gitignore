@@ -1,0 +1,9 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+media-library/
+instance/
+.pytest_cache/
+.DS_Store

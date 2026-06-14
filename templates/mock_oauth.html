@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grok Studio - OAuth 권한 요청</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="login-body">
+    <div class="login-wrapper">
+        <div class="login-card glass oauth-card">
+            {% if token %}
+            <!-- Token Display Page -->
+            <div class="oauth-header">
+                <span class="logo-icon" style="animation: float 4s ease-in-out infinite;">🛸</span>
+                <h2 style="color:#00f2fe; margin-top:12px;">OAuth 인증 키 발급 완료!</h2>
+                <p>아래 발급된 OAuth 토큰 키를 복사하여 로그인 화면의 입력창에 붙여넣어 주세요.</p>
+            </div>
+            
+            <div class="form-group" style="margin: 28px 0; text-align: left;">
+                <label>발급된 모의 OAuth 토큰</label>
+                <div class="extracted-prompt" id="oauth-token-text" style="font-family: monospace; font-size: 15px; text-align: center; border-style: solid; user-select: all; padding: 18px; margin: 8px 0 16px; word-break: break-all;">{{ token }}</div>
+                <button type="button" class="btn btn-primary btn-block" id="btn-copy-oauth-token">📋 토큰 복사하기</button>
+            </div>
+            
+            <div class="oauth-footer">
+                <p>토큰을 복사한 뒤 이 탭을 닫고, 로그인 화면의 2단계 입력 칸에 붙여넣어 주세요.</p>
+            </div>
+            
+            <script>
+                document.getElementById('btn-copy-oauth-token').addEventListener('click', () => {
+                    const tokenText = document.getElementById('oauth-token-text').innerText;
+                    navigator.clipboard.writeText(tokenText);
+                    alert('OAuth 토큰이 클립보드에 복사되었습니다!');
+                });
+            </script>
+            
+            {% else %}
+            <!-- Consent Approval Page -->
+            <div class="oauth-header">
+                <div class="app-badges">
+                    <span class="badge-app">🪐 Grok Studio</span>
+                    <span class="badge-arrow">⇆</span>
+                    <span class="badge-provider">xAI Accounts</span>
+                </div>
+                <h2>사용 권한 동의</h2>
+                <p><strong>Grok Studio (Local)</strong>가 사용자의 xAI 계정에 접근하려고 합니다.</p>
+            </div>
+            
+            <div class="oauth-scopes">
+                <h3>요청하는 권한 범위 (Scopes)</h3>
+                <ul>
+                    <li>
+                        <span class="scope-icon">👤</span>
+                        <div class="scope-details">
+                            <strong>사용자 프로필 읽기</strong>
+                            <p>기본 프로필 정보 및 고유 ID 조회</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="scope-icon">🎨</span>
+                        <div class="scope-details">
+                            <strong>Imagine 이미지 생성 권한</strong>
+                            <p>T2I, I2I 기능 구동을 위한 xAI Imagine API 사용</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="scope-icon">🎬</span>
+                        <div class="scope-details">
+                            <strong>Grok Video 생성 권한</strong>
+                            <p>I2V 영상 구동을 위한 xAI Video API 사용</p>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="oauth-warning glass">
+                <p>⚠️ <strong>알림:</strong> 본 동의 화면은 모의(Mock) 화면입니다. 실제 xAI 계정에 연동하여 과금을 원하시면 로그인 화면에서 API 키를 직접 입력해 주세요.</p>
+            </div>
+            
+            <form action="/mock-oauth/approve" method="POST" class="studio-form">
+                <div class="form-group" style="margin-bottom: 24px;">
+                    <label for="oauth-username" style="color:var(--text-muted); font-size:12px; font-weight:600; text-transform:uppercase;">가상 사용자명 (ID)</label>
+                    <input type="text" id="oauth-username" name="username" value="{{ username }}" placeholder="가상 사용자명 입력" required style="margin-top: 6px;">
+                </div>
+                <div class="oauth-actions" style="display:flex; gap:12px;">
+                    <button type="submit" name="action" value="approve" class="btn btn-primary" style="flex:1;">
+                        <span>동의 및 승인</span>
+                    </button>
+                    <button type="submit" name="action" value="deny" class="btn btn-secondary" style="flex:1;">
+                        <span>거절</span>
+                    </button>
+                </div>
+            </form>
+            
+            <div class="oauth-footer">
+                <p>리다이렉트 대상: <code>http://localhost:5000/callback</code></p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

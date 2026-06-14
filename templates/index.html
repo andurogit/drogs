@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grok Studio - 대시보드</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="dashboard-body">
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass">
+            <div class="sidebar-header">
+                <span class="sidebar-logo-icon">🪐</span>
+                <h2>Grok Studio</h2>
+            </div>
+            
+            <nav class="sidebar-menu">
+                <button class="nav-item active" data-tab="t2i">
+                    <span class="nav-icon">🎨</span>
+                    <span>이미지 생성 (T2I)</span>
+                </button>
+                <button class="nav-item" data-tab="i2i">
+                    <span class="nav-icon">🪄</span>
+                    <span>이미지 편집 (I2I)</span>
+                </button>
+                <button class="nav-item" data-tab="i2v">
+                    <span class="nav-icon">🎬</span>
+                    <span>이미지 → 영상 (I2V)</span>
+                </button>
+                <button class="nav-item" data-tab="vision">
+                    <span class="nav-icon">👁️‍🗨️</span>
+                    <span>그림 → 프롬프트</span>
+                </button>
+                <button class="nav-item" data-tab="library">
+                    <span class="nav-icon">📚</span>
+                    <span>라이브러리</span>
+                </button>
+                <button class="nav-item" data-tab="settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span>설정 및 진단</span>
+                </button>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <img src="{{ user.avatar_url }}" alt="Avatar" class="avatar">
+                    <div class="user-info">
+                        <span class="username">{{ user.username }}</span>
+                        <span class="user-badge">{{ user.provider }}</span>
+                    </div>
+                </div>
+                <a href="/logout" class="btn-logout" title="로그아웃">🚪</a>
+            </div>
+        </aside>
+        
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="top-header glass">
+                <div class="header-left">
+                    <h1 id="page-title">이미지 생성 (Text to Image)</h1>
+                </div>
+                <div class="header-right">
+                    <div class="status-indicator">
+                        <span class="status-dot green"></span>
+                        <span class="status-text">서버 온라인</span>
+                    </div>
+                    <div id="mode-badge" class="mode-badge {% if mock_mode %}mock-active{% else %}live-active{% endif %}">
+                        {% if mock_mode %}Mock 모드 작동 중{% else %}xAI API 연동 중{% endif %}
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Tab Panels Container -->
+            <div class="tab-panels">
+                
+                <!-- Panel 1: T2I -->
+                <div class="tab-panel active" id="panel-t2i">
+                    <div class="grid-layout">
+                        <!-- Left Panel: Input controls -->
+                        <div class="card glass input-card">
+                            <h3>생성 옵션</h3>
+                            <form id="t2i-form" class="studio-form">
+                                <div class="form-group">
+                                    <label for="t2i-prompt">텍스트 프롬프트</label>
+                                    <textarea id="t2i-prompt" name="prompt" placeholder="생성하고 싶은 이미지의 내용을 상세하게 기술하세요. (영어로 작성하면 더 좋은 품질이 나옵니다)" required></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label>생성 비율 (Aspect Ratio)</label>
+                                    <div class="ratio-selector">
+                                        <label class="ratio-option">
+                                            <input type="radio" name="aspect_ratio" value="1:1" checked>
+                                            <span class="ratio-box r-1-1"></span>
+                                            <span class="ratio-label">1:1 (정사각형)</span>
+                                        </label>
+                                        <label class="ratio-option">
+                                            <input type="radio" name="aspect_ratio" value="16:9">
+                                            <span class="ratio-box r-16-9"></span>
+                                            <span class="ratio-label">16:9 (가로형)</span>
+                                        </label>
+                                        <label class="ratio-option">
+                                            <input type="radio" name="aspect_ratio" value="9:16">
+                                            <span class="ratio-box r-9-16"></span>
+                                            <span class="ratio-label">9:16 (세로형)</span>
+                                        </label>
+                                        <label class="ratio-option">
+                                            <input type="radio" name="aspect_ratio" value="4:3">
+                                            <span class="ratio-box r-4-3"></span>
+                                            <span class="ratio-label">4:3 (일반형)</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <button type="submit" id="btn-generate-t2i" class="btn btn-primary btn-block">
+                                    <span>이미지 생성하기</span>
+                                </button>
+                            </form>
+                        </div>
+                        
+                        <!-- Right Panel: Result view -->
+                        <div class="card glass result-card">
+                            <h3>생성 결과</h3>
+                            <div class="result-display" id="t2i-result">
+                                <div class="empty-state">
+                                    <span class="empty-icon">🎨</span>
+                                    <p>프롬프트를 입력하고 생성하기 버튼을 누르세요.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Panel 2: I2I -->
+                <div class="tab-panel" id="panel-i2i">
+                    <div class="grid-layout">
+                        <!-- Left Panel: Input controls -->
+                        <div class="card glass input-card">
+                            <h3>이미지 수정 옵션</h3>
+                            <form id="i2i-form" class="studio-form">
+                                <div class="form-group">
+                                    <label>원본 이미지 업로드</label>
+                                    <div class="drag-drop-area" id="i2i-drag-area">
+                                        <input type="file" id="i2i-file" name="image" accept="image/*" required class="file-input">
+                                        <div class="drag-drop-message">
+                                            <span class="upload-icon">📤</span>
+                                            <p>클릭하여 이미지를 선택하거나 드래그 앤 드롭 하세요.</p>
+                                        </div>
+                                        <div class="image-preview" id="i2i-preview"></div>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="i2i-prompt">편집 지시문 (프롬프트)</label>
+                                    <textarea id="i2i-prompt" name="prompt" placeholder="이미지에서 변경하고 싶은 내용을 기술해 주세요. 예) '배역을 사이버펑크 헬멧을 쓴 우주비행사로 바꿔줘'" required></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label>생성 비율</label>
+                                    <select name="aspect_ratio" class="custom-select">
+                                        <option value="1:1" selected>1:1 (원본 비율 추천)</option>
+                                        <option value="16:9">16:9 (가로)</option>
+                                        <option value="9:16">9:16 (세로)</option>
+                                    </select>
+                                </div>
+                                <button type="submit" id="btn-generate-i2i" class="btn btn-primary btn-block">
+                                    <span>편집본 생성하기</span>
+                                </button>
+                            </form>
+                        </div>
+                        
+                        <!-- Right Panel: Result view -->
+                        <div class="card glass result-card">
+                            <h3>편집 결과</h3>
+                            <div class="result-display" id="i2i-result">
+                                <div class="empty-state">
+                                    <span class="empty-icon">🪄</span>
+                                    <p>원본 이미지를 업로드하고 편집 지시문을 적어 생성하세요.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Panel 3: I2V -->
+                <div class="tab-panel" id="panel-i2v">
+                    <div class="grid-layout">
+                        <!-- Left Panel: Input controls -->
+                        <div class="card glass input-card">
+                            <h3>영상 생성 옵션</h3>
+                            <form id="i2v-form" class="studio-form">
+                                <div class="form-group">
+                                    <label>첫 프레임 이미지 업로드</label>
+                                    <div class="drag-drop-area" id="i2v-drag-area">
+                                        <input type="file" id="i2v-file" name="image" accept="image/*" required class="file-input">
+                                        <div class="drag-drop-message">
+                                            <span class="upload-icon">📤</span>
+                                            <p>동영상이 시작할 대표 프레임 이미지를 등록해 주세요.</p>
+                                        </div>
+                                        <div class="image-preview" id="i2v-preview"></div>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="i2v-prompt">동작 및 카메라 제어 프롬프트</label>
+                                    <textarea id="i2v-prompt" name="prompt" placeholder="영상의 움직임을 상세히 입력하세요. 예) '눈이 내리는 호수가 있고 카메라가 서서히 호수 쪽으로 밀고 들어간다'" required></textarea>
+                                </div>
+                                <div class="flex-row">
+                                    <div class="form-group flex-1">
+                                        <label for="i2v-duration">영상 길이</label>
+                                        <select id="i2v-duration" name="duration" class="custom-select">
+                                            <option value="5" selected>5초</option>
+                                            <option value="10">10초</option>
+                                            <option value="15">15초</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="i2v-ratio">화면 비율</label>
+                                        <select id="i2v-ratio" name="aspect_ratio" class="custom-select">
+                                            <option value="16:9" selected>16:9 (와이드 스크린)</option>
+                                            <option value="9:16">9:16 (쇼츠/세로)</option>
+                                            <option value="1:1">1:1 (정사각형)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="submit" id="btn-generate-i2v" class="btn btn-primary btn-block">
+                                    <span>비디오 생성하기</span>
+                                </button>
+                            </form>
+                        </div>
+                        
+                        <!-- Right Panel: Result view -->
+                        <div class="card glass result-card">
+                            <h3>영상 생성 결과</h3>
+                            <div class="result-display" id="i2v-result">
+                                <div class="empty-state">
+                                    <span class="empty-icon">🎬</span>
+                                    <p>이미지와 묘사문을 바탕으로 움직이는 MP4 영상을 만들어 드립니다.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Panel 4: Vision (Prompt extractor) -->
+                <div class="tab-panel" id="panel-vision">
+                    <div class="grid-layout">
+                        <!-- Left Panel: Input controls -->
+                        <div class="card glass input-card">
+                            <h3>그림 분석 및 프롬프트 추출</h3>
+                            <form id="vision-form" class="studio-form">
+                                <div class="form-group">
+                                    <label>분석할 이미지 업로드</label>
+                                    <div class="drag-drop-area" id="vision-drag-area">
+                                        <input type="file" id="vision-file" name="image" accept="image/*" required class="file-input">
+                                        <div class="drag-drop-message">
+                                            <span class="upload-icon">📤</span>
+                                            <p>분석해서 프롬프트로 재현할 이미지를 업로드해 주세요.</p>
+                                        </div>
+                                        <div class="image-preview" id="vision-preview"></div>
+                                    </div>
+                                </div>
+                                <button type="submit" id="btn-generate-vision" class="btn btn-primary btn-block">
+                                    <span>이미지 분석 시작</span>
+                                </button>
+                            </form>
+                        </div>
+                        
+                        <!-- Right Panel: Result view -->
+                        <div class="card glass result-card">
+                            <h3>추출된 묘사 및 프롬프트</h3>
+                            <div class="result-display" id="vision-result">
+                                <div class="empty-state">
+                                    <span class="empty-icon">👁️‍QUrl</span>
+                                    <p>이미지를 업로드하고 분석을 진행하면 디테일한 묘사와 이미지 재현용 프롬프트를 추출합니다.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Panel 5: Library -->
+                <div class="tab-panel" id="panel-library">
+                    <div class="card glass full-width-card">
+                        <div class="library-header">
+                            <h3>생성물 보관함</h3>
+                            <div class="library-filters">
+                                <button class="filter-btn active" data-filter="all">전체</button>
+                                <button class="filter-btn" data-filter="image">생성 이미지</button>
+                                <button class="filter-btn" data-filter="edit">편집본</button>
+                                <button class="filter-btn" data-filter="video">영상 결과물</button>
+                            </div>
+                        </div>
+                        
+                        <div class="library-grid" id="library-gallery">
+                            <div class="gallery-empty">
+                                <p>라이브러리가 비어 있습니다. 이미지를 생성해 보세요!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Panel 6: Settings -->
+                <div class="tab-panel" id="panel-settings">
+                    <div class="grid-layout">
+                        <!-- Left Panel: Mode & Key details -->
+                        <div class="card glass input-card">
+                            <h3>환경 설정</h3>
+                            
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <h4>Mock 모드 활성화</h4>
+                                    <p>실제 API 요금을 과금하지 않고 가상의 가상 이미지/영상으로 앱 전체를 시뮬레이션 합니다.</p>
+                                </div>
+                                <div class="toggle-switch">
+                                    <input type="checkbox" id="mock-mode-toggle" {% if mock_mode %}checked{% endif %}>
+                                    <label for="mock-mode-toggle" class="slider"></label>
+                                </div>
+                            </div>
+                            
+                            <hr class="divider-line">
+                            
+                            <form id="update-key-form" class="studio-form">
+                                <div class="form-group">
+                                    <label for="settings-token">xAI API Key / OAuth 토큰 갱신</label>
+                                    <input type="password" id="settings-token" placeholder="새로운 xai_... 또는 oauth_... 토큰 입력" autocomplete="off" class="custom-input">
+                                    <small class="form-help">새 키를 발급받으려면 <a href="https://console.x.ai/" target="_blank" style="color:#00f2fe; text-decoration:underline; font-weight:600;">xAI Console</a>로 이동하세요.</small>
+                                </div>
+                                <button type="submit" class="btn btn-secondary btn-block">토큰 갱신하기</button>
+                            </form>
+                            
+                            <hr class="divider-line">
+                            
+                            <div class="diagnostic-info">
+                                <h4>현재 진단 상태</h4>
+                                <ul>
+                                    <li>로그인 세션 방식: <strong id="diag-provider">{{ user.provider }}</strong></li>
+                                    <li>서버 API 상태: <strong id="diag-api-status">조회 중...</strong></li>
+                                    <li>활성 토큰 키: <strong id="diag-token-state">조회 중...</strong></li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <!-- Right Panel: Backend logs console -->
+                        <div class="card glass result-card">
+                            <h3>개발 콘솔 로그</h3>
+                            <div class="console-wrapper">
+                                <div class="console-header">
+                                    <span class="console-title">🖥️ GROK-STUDIO LOCAL SERVER LOGS</span>
+                                    <button class="btn-clear-console" id="btn-clear-console">Clear</button>
+                                </div>
+                                <div class="console-body" id="console-logs">
+                                    <div class="log-line info">[SYSTEM] Grok Studio Console Initialized at 2026-06-13.</div>
+                                    <div class="log-line info">[SYSTEM] Running in {% if mock_mode %}MOCK MODE{% else %}LIVE API MODE{% endif %}. Ready.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </main>
+    </div>
+    
+    <!-- Gallery Details Modal -->
+    <div class="modal" id="gallery-modal">
+        <div class="modal-content glass">
+            <span class="close-modal" id="close-modal">&times;</span>
+            <div class="modal-body-layout">
+                <div class="modal-media-container" id="modal-media-view">
+                    <!-- Loaded programmatically (image/video) -->
+                </div>
+                <div class="modal-details-panel">
+                    <span class="modal-badge" id="modal-type-badge">IMAGE</span>
+                    <h4 class="modal-title-meta">텍스트 프롬프트</h4>
+                    <p class="modal-prompt-text" id="modal-prompt"></p>
+                    
+                    <hr class="divider-line">
+                    
+                    <div class="modal-meta-grid">
+                        <div class="meta-item">
+                            <span>생성 일자</span>
+                            <strong id="modal-date">-</strong>
+                        </div>
+                        <div class="meta-item">
+                            <span>모델명</span>
+                            <strong id="modal-model">-</strong>
+                        </div>
+                        <div class="meta-item">
+                            <span>해상도 / 비율</span>
+                            <strong id="modal-resolution">-</strong>
+                        </div>
+                        <div class="meta-item">
+                            <span>파일 크기</span>
+                            <strong id="modal-size">-</strong>
+                        </div>
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary btn-block" id="btn-modal-reuse-prompt">프롬프트 복사 및 재사용</button>
+                        <a href="#" class="btn btn-primary btn-block text-center" id="btn-modal-download" download>미디어 다운로드</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

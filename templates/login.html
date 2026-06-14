@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grok Studio - 로그인</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="login-body">
+    <div class="login-wrapper">
+        <div class="login-card glass">
+            <div class="logo-area">
+                <span class="logo-icon">🪐</span>
+                <h1>Grok Studio</h1>
+                <p>Grok/xAI 로컬 이미지·영상 생성 웹 스튜디오</p>
+            </div>
+            
+            {% if error %}
+            <div class="alert alert-error">
+                <span class="alert-icon">⚠️</span>
+                <span class="alert-message">{{ error }}</span>
+            </div>
+            {% endif %}
+            
+            <form action="/login" method="POST" class="login-form">
+                <div class="form-group">
+                    <label for="username">사용자명 (ID)</label>
+                    <div class="input-with-icon">
+                        <span class="input-icon">👤</span>
+                        <input type="text" id="username" name="username" placeholder="사용자명 입력 (예: Alice)" required value="GrokMockDev" autocomplete="off">
+                    </div>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 24px; gap: 10px;">
+                    <label>1단계: OAuth 토큰 / API Key 발급받기</label>
+                    
+                    <button type="button" id="btn-get-real-oauth" class="btn btn-primary btn-block" style="background: var(--purple-gradient); box-shadow: none; color: #fff;">
+                        <span class="oauth-logo">🪐</span>
+                        <span>실제 그록(xAI) OAuth 로그인</span>
+                    </button>
+                    
+                    <button type="button" id="btn-get-oauth" class="btn btn-secondary btn-block" style="margin-top: 6px;">
+                        <span class="oauth-logo">🛸</span>
+                        <span>모의(Mock) OAuth 토큰 발급받기</span>
+                    </button>
+                    <small class="form-help">선택한 버튼에 따라 실제 그록 콘솔 또는 로컬 가상 인증페이지가 새 창으로 열립니다. 로그인하여 토큰을 발급받은 후 복사해 오세요.</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="xai_token">2단계: 발급된 토큰/API Key 입력</label>
+                    <div class="input-with-icon">
+                        <span class="input-icon">🔑</span>
+                        <input type="password" id="xai_token" name="xai_token" placeholder="복사해 온 키나 토큰을 이곳에 붙여넣으세요" required autocomplete="off">
+                    </div>
+                    <small class="form-help">실제 키를 넣으면 실시간 연동되며, 모의 토큰을 넣으면 로컬 테스트용 Mock 모드로 동작합니다.</small>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 10px;">
+                    <span>인증 및 로그인</span>
+                    <span class="btn-arrow">→</span>
+                </button>
+            </form>
+            
+            <div class="login-footer">
+                <p>본 앱은 기본적으로 오프라인 <strong>Mock 모드</strong>를 지원하여 비용이 발생하지 않습니다.</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('btn-get-real-oauth').addEventListener('click', () => {
+            window.location.href = "{{ real_oauth_url|safe }}";
+        });
+        
+        document.getElementById('btn-get-oauth').addEventListener('click', () => {
+            const username = document.getElementById('username').value.trim() || 'GrokMockDev';
+            window.open('/mock-oauth/authorize?username=' + encodeURIComponent(username), '_blank');
+        });
+    </script>
+</body>
+</html>
